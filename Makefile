@@ -23,8 +23,11 @@ clean:
 fclean: clean
 	rm -f $(NAME)
 
+test: $(NAME)
+	python3 tests/smoke.py
+
 clean_all: fclean
 
 re: fclean all
 
-.PHONY: all clean fclean clean_all re
+.PHONY: all clean fclean clean_all re test

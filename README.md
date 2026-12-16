@@ -1,101 +1,54 @@
-## Codexion-42
+# Codexion
 
-A compact C project implementing a custom heap allocator and related tooling,
-built as a 42-school style project. This repository demonstrates low-level
-C programming, memory management, and tooling useful for a systems programming
-portfolio.
+A 42 systems-programming project in C that simulates concurrent coders competing for shared dongles. The central problem is coordinating resource acquisition, deadlines, and shutdown under contention.
 
-## Key Highlights
+## Design
 
-- Implemented a custom heap allocator (`ft_malloc.c`, `heap.c`, `heap_utils.c`).
-- Helpers and monitoring tooling for allocator behavior (`monitor.c`, `dongle.c`).
-- Clear modular structure separating parsing, state management and runtime.
+- **Workers:** pthreads simulate compilation, debugging, and refactoring.
+- **Scheduling:** a binary heap orders pending requests by FIFO or earliest deadline first (EDF), with tie-breaks.
+- **Synchronization:** mutexes protect shared state; condition variables notify waiting workers of state changes.
+- **Monitoring:** a supervisor checks burnout deadlines and completion, then requests a coordinated shutdown.
+- **Memory:** a small allocation registry wraps standard malloc and provides bulk cleanup. This is not a general-purpose heap allocator.
 
-## Files of Interest
+```mermaid
+flowchart LR
+  W[Coder threads] --> R[Resource requests]
+  R --> H[Priority heap FIFO / EDF]
+  H --> D[Shared dongles]
+  M[Supervisor] --> S[Stop flag + notifications]
+  S --> W
+  W --> J[Join and cleanup]
+```
 
-- `ft_malloc.c`, `heap.c`, `heap_utils.c` — allocator implementation.
-- `monitor.c`, `dongle.c`, `dongle_helper.c` — runtime monitoring and helpers.
-- `parsing.c`, `init.c`, `starter.c` — program initialization and CLI parsing.
+## Build and run
 
-## Build & Run
+Requires a C compiler and POSIX pthreads.
 
-Build with the included Makefile:
-
-```bash
+```sh
 make
+./codexion 5 800 100 50 50 2 20 fifo
+./codexion 5 800 100 50 50 2 20 edf
 ```
 
-Then run the built binary (example):
+Arguments: number of coders, burnout deadline (ms), compile time (ms), debug time (ms), refactor time (ms), required compiles per coder, dongle cooldown (ms), and scheduler.
 
-```bash
-./codexion
+## Verification
+
+```sh
+make test
 ```
 
-## Project Overview
+The smoke tests use Python 3's standard library and check FIFO, EDF, five workers completing two compile operations each, and rejection of an invalid scheduler. Each run is bounded by a timeout. These tests do not establish fairness, absence of every race, or performance under arbitrary contention.
 
-`Codexion-42` contains a concurrency simulation combined with a custom memory
-allocator and monitoring utilities. It was developed as an exercise in
-multithreading, synchronization, and low-level memory management, with a focus
-on robust behavior under contention and clear logging for analysis.
+## Source map
 
-## Features
+| File | Responsibility |
+| --- | --- |
+| `coders/starter.c`, `coder.c` | Worker startup, lifecycle, and join |
+| `coders/dongle.c`, `dongle_helper.c` | Shared-resource coordination |
+| `coders/heap.c`, `heap_utils.c` | Priority queue |
+| `coders/monitor.c`, `state.c` | Deadline monitoring and stop state |
+| `coders/ft_malloc.c`, `clean_all.c` | Allocation tracking and cleanup |
+| `coders/parsing.c` | CLI argument validation |
 
-- Custom heap allocator and utilities (`ft_malloc.c`, `heap.c`, `heap_utils.c`).
-- Concurrency-safe resource acquisition simulation (coders and dongles).
-- Scheduling policies (FIFO and EDF) for access arbitration under contention.
-- Runtime monitor and logging to analyze timing and state transitions.
-
-## Detailed Usage
-
-Run the simulator with the following CLI arguments:
-
-```
-./codexion num_coders time_to_burnout time_to_compile time_to_debug time_to_refactor num_compiles_req dongle_cooldown scheduler
-```
-
-Where:
-- `num_coders` — number of coder threads.
-- `time_to_burnout` — deadline (ms) before a coder burns out without compiling.
-- `time_to_compile` — compile duration (ms).
-- `time_to_debug` — debug duration (ms).
-- `time_to_refactor` — refactor duration (ms).
-- `num_compiles_req` — number of compiles required per coder.
-- `dongle_cooldown` — cooldown (ms) after releasing dongles.
-- `scheduler` — `fifo` or `edf`.
-
-Example:
-
-```bash
-./codexion 5 800 200 150 150 3 100 fifo
-```
-
-## Architecture & Design Notes
-
-- Dongles are modeled as shared resources with per-dongle mutexes and
-	scheduling heaps to avoid starvation and support priority-based selection.
-- Deadlock prevention is implemented via a strict lock ordering when acquiring
-	multiple dongles.
-- The allocator code is separated from simulation logic to make it easier to
-	test and reuse in other contexts.
-
-## Development
-
-To build (development):
-
-```bash
-make
-```
-
-Run tests or small scenarios by invoking the binary with different parameters
-or by adding small test drivers in `coders/` to exercise the allocator.
-
-## Contributing
-
-Contributions are welcome. Open an issue or submit a pull request with a clear
-description of the change, rationale, and any test cases or example runs.
-
-## License & Attribution
-
-This repository was created as part of the 42 curriculum. Use and modification
-is permitted for educational and portfolio purposes. If you reuse code in a
-public portfolio, add a short note attributing the origin and your modifications.
+Created as part of the 42 curriculum.
