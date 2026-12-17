@@ -35,7 +35,6 @@ static int	init_alloc(t_app *all)
 	all->coder = ft_malloc(sizeof(t_dev) * all->parms.num_coders);
 	if (!all->coder)
 	{
-		all->dongles = NULL;
 		return (FAIL);
 	}
 	memset(all->coder, 0, sizeof(t_dev) * all->parms.num_coders);
@@ -55,12 +54,12 @@ static int	init_dongles(t_app *all)
 		all->dongles[index].mutex_ready = 0;
 		if (pthread_mutex_init(&all->dongles[index].mutex, NULL) != 0)
 			return (FAIL);
+		all->dongles[index].mutex_ready = 1;
 		all->dongles[index].heap = heap_init(2, all->parms.is_edf);
 		if (!all->dongles[index].heap)
 			return (FAIL);
 		if (pthread_mutex_init(&all->dongles[index].heap_mutex, NULL) != 0)
 			return (FAIL);
-		all->dongles[index].mutex_ready = 1;
 		all->dongles[index].heap_mutex_ready = 1;
 		index++;
 	}
@@ -96,11 +95,6 @@ int	init_all(t_app *all)
 	if (init_sync(all) || init_alloc(all) != SUCCESS
 		|| init_dongles(all) != SUCCESS
 		|| init_coders(all) != SUCCESS)
-	{
-		cleanup_dongles(all, all->parms.num_coders);
-		all->dongles = NULL;
-		all->coder = NULL;
 		return (FAIL);
-	}
 	return (SUCCESS);
 }

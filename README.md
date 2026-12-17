@@ -40,6 +40,11 @@ make test
 
 The smoke tests use Python 3's standard library and check FIFO, EDF, five workers completing two compile operations each, and rejection of an invalid scheduler. Each run is bounded by a timeout. These tests do not establish fairness, absence of every race, or performance under arbitrary contention.
 
+On Linux with GNU-compatible linker wrapping and `timeout`, run
+`sh tests/startup_failures.sh` to inject failures at all 17 mutex initialization
+points in the five-worker setup and at the first thread creation. The test
+checks failure status and cleanup without starting any workers.
+
 ## Source map
 
 | File | Responsibility |

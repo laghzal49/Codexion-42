@@ -61,8 +61,6 @@ int	join_coder_threads(t_app *all, int end)
 	int	i;
 
 	i = 0;
-	if (!end)
-		end = all->parms.num_coders;
 	while (i < end)
 	{
 		if (pthread_join(all->coder[i].thread, NULL) != 0)
@@ -88,11 +86,11 @@ int	start_and_join_coders(t_app *all)
 	if (pthread_create(&all->monitor_thread, NULL, monitor_routine, all) != 0)
 	{
 		set_stop(all);
-		join_coder_threads(all, 0);
+		join_coder_threads(all, all->parms.num_coders);
 		return (FAIL);
 	}
 	brodcast_start(all);
-	if (join_coder_threads(all, 0) != SUCCESS)
+	if (join_coder_threads(all, all->parms.num_coders) != SUCCESS)
 	{
 		pthread_join(all->monitor_thread, NULL);
 		return (FAIL);
